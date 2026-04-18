@@ -1,8 +1,9 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { motion, AnimatePresence } from "framer-motion";
-import { RefreshCw, TrendingUp, TrendingDown, Minus, Clock, Globe2 } from "lucide-react";
+import { RefreshCw, TrendingUp, TrendingDown, Minus, Clock, Globe2, Gauge } from "lucide-react";
 import { cn } from "@/lib/utils";
+import fearGreedImage from "@assets/IMG_9614_1776544035550.png";
 
 const BASE = import.meta.env.BASE_URL.replace(/\/$/, "");
 
@@ -74,8 +75,8 @@ const MACRO_TABS = ["Equities", "FX", "Commodities", "Bonds", "Crypto"];
 function RiskGauge({ sentiment, strength, label }: { sentiment: Sentiment; strength: number; label: string }) {
   const isOn = sentiment === "risk-on";
   const isOff = sentiment === "risk-off";
-
   const gaugePct = isOn ? strength : isOff ? 100 - strength : 50;
+  const imageClass = isOn ? "ring-green-400/30" : isOff ? "ring-red-400/30" : "ring-amber-400/30";
 
   return (
     <motion.div
@@ -88,22 +89,15 @@ function RiskGauge({ sentiment, strength, label }: { sentiment: Sentiment; stren
       initial={{ opacity: 0, y: -8 }}
       animate={{ opacity: 1, y: 0 }}
     >
-      {/* Glow */}
-      <div className={cn(
-        "absolute inset-0 opacity-10 pointer-events-none",
-        isOn ? "bg-gradient-to-br from-green-500 to-transparent" :
-        isOff ? "bg-gradient-to-br from-red-500 to-transparent" : ""
-      )} />
+      <div className="absolute inset-0 opacity-10 pointer-events-none bg-cover bg-center" style={{ backgroundImage: `url(${fearGreedImage})` }} />
+      <div className={cn("absolute inset-0 opacity-10 pointer-events-none", isOn ? "bg-gradient-to-br from-green-500 to-transparent" : isOff ? "bg-gradient-to-br from-red-500 to-transparent" : "bg-gradient-to-br from-amber-500 to-transparent")} />
 
       <div className="relative z-10">
         <div className="flex items-start justify-between mb-3">
           <div>
-            <div className="text-xs text-muted-foreground uppercase tracking-widest mb-1">Market Regime</div>
-            <div className={cn(
-              "text-3xl font-black tracking-tight",
-              isOn ? "text-green-400" : isOff ? "text-red-400" : "text-muted-foreground"
-            )}>
-              {isOn ? "RISK ON" : isOff ? "RISK OFF" : "NEUTRAL"}
+            <div className="text-xs text-muted-foreground uppercase tracking-widest mb-1">Fear & Greed Index</div>
+            <div className={cn("text-3xl font-black tracking-tight", isOn ? "text-green-400" : isOff ? "text-red-400" : "text-amber-400")}>
+              {isOn ? "GREED" : isOff ? "FEAR" : "NEUTRAL"}
             </div>
             <div className="text-sm text-muted-foreground mt-0.5">{label}</div>
           </div>
@@ -111,29 +105,39 @@ function RiskGauge({ sentiment, strength, label }: { sentiment: Sentiment; stren
             "w-14 h-14 rounded-full flex items-center justify-center text-2xl font-black border-2",
             isOn ? "border-green-400/40 bg-green-500/10 text-green-400" :
             isOff ? "border-red-400/40 bg-red-500/10 text-red-400" :
-            "border-border bg-secondary text-muted-foreground"
+            "border-amber-400/40 bg-amber-500/10 text-amber-400"
           )}>
             {strength}
           </div>
         </div>
 
-        {/* Gauge bar */}
+        <div className="grid grid-cols-2 gap-3 text-[10px] uppercase tracking-[0.2em] mb-3">
+          <div className="rounded-lg bg-black/20 border border-white/5 px-3 py-2 text-red-300 flex items-center justify-between">
+            <span>Extreme Fear</span>
+            <span className="font-bold">0</span>
+          </div>
+          <div className="rounded-lg bg-black/20 border border-white/5 px-3 py-2 text-green-300 flex items-center justify-between">
+            <span>Extreme Greed</span>
+            <span className="font-bold">100</span>
+          </div>
+        </div>
+
         <div className="flex items-center gap-3">
-          <span className="text-[10px] text-red-400 font-semibold w-12 text-right">RISK OFF</span>
+          <span className="text-[10px] text-red-400 font-semibold w-12 text-right">FEAR</span>
           <div className="flex-1 h-2 rounded-full bg-secondary overflow-hidden">
             <motion.div
               className={cn(
                 "h-full rounded-full",
-                isOn ? "bg-gradient-to-r from-yellow-400 to-green-400" :
+                isOn ? "bg-gradient-to-r from-amber-400 to-green-400" :
                 isOff ? "bg-gradient-to-r from-red-500 to-red-400" :
-                "bg-gradient-to-r from-yellow-500 to-yellow-400"
+                "bg-gradient-to-r from-amber-500 to-amber-400"
               )}
               initial={{ width: "50%" }}
               animate={{ width: `${gaugePct}%` }}
               transition={{ duration: 1.2, ease: "easeOut" }}
             />
           </div>
-          <span className="text-[10px] text-green-400 font-semibold w-12">RISK ON</span>
+          <span className="text-[10px] text-green-400 font-semibold w-12">GREED</span>
         </div>
       </div>
     </motion.div>
@@ -250,10 +254,7 @@ export default function News() {
   if (isLoading) {
     return (
       <div className="min-h-[100dvh] flex items-center justify-center">
-        <motion.div
-          animate={{ rotate: 360 }}
-          transition={{ duration: 1.2, repeat: Infinity, ease: "linear" }}
-        >
+        <motion.div animate={{ rotate: 360 }} transition={{ duration: 1.2, repeat: Infinity, ease: "linear" }}>
           <RefreshCw className="w-6 h-6 text-primary" />
         </motion.div>
       </div>
@@ -263,18 +264,14 @@ export default function News() {
   return (
     <div className="min-h-[100dvh] bg-background pb-24">
       <div className="max-w-lg mx-auto px-4 py-6 space-y-5">
-        {/* Header */}
         <motion.div initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }} className="flex items-end justify-between">
           <div>
             <div className="text-xs text-muted-foreground uppercase tracking-widest mb-1">Global Macro</div>
             <h1 className="text-2xl font-bold">News Centre</h1>
           </div>
-          {data && (
-            <LastUpdated iso={data.lastUpdated} onRefresh={() => refetch()} loading={isFetching} />
-          )}
+          {data && <LastUpdated iso={data.lastUpdated} onRefresh={() => refetch()} loading={isFetching} />}
         </motion.div>
 
-        {/* Risk Gauge */}
         {data && (
           <RiskGauge
             sentiment={data.riskSentiment}
@@ -283,10 +280,8 @@ export default function News() {
           />
         )}
 
-        {/* Macro Summary */}
         {data && <MacroSummary text={data.macroSummary} />}
 
-        {/* Global Headlines */}
         <motion.div
           className="rounded-xl bg-card border border-card-border overflow-hidden"
           initial={{ opacity: 0, y: 8 }}
@@ -304,7 +299,6 @@ export default function News() {
           </div>
         </motion.div>
 
-        {/* Macro Indicator Board */}
         <motion.div
           className="rounded-xl bg-card border border-card-border overflow-hidden"
           initial={{ opacity: 0, y: 8 }}
@@ -313,7 +307,6 @@ export default function News() {
         >
           <div className="px-4 py-3 border-b border-border">
             <div className="font-semibold text-sm mb-3">Market Snapshot</div>
-            {/* Tabs */}
             <div className="flex gap-1 overflow-x-auto pb-0.5 scrollbar-none">
               {MACRO_TABS.map((tab) => (
                 <button
