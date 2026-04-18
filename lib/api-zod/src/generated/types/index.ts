@@ -7,16 +7,27 @@
  */
 
 export * from "./errorResponse";
+export * from "./generateTop5Response";
 export * from "./healthStatus";
 export * from "./instrument";
 export * from "./instrumentCategory";
 export * from "./instrumentDirection";
 export * from "./marketSummary";
 export * from "./marketSummaryOverallBias";
+export * from "./scanRow";
+export * from "./scanRowSide";
+export * from "./sessionResponse";
+export * from "./sessionState";
 export * from "./signal";
 export * from "./signalBias";
 export * from "./signalDirection";
+export * from "./startSessionBody";
+export * from "./top5Item";
+export * from "./top5ItemSide";
 export * from "./tradeDecision";
 export * from "./tradeDecisionBias";
 export * from "./tradeDecisionDirection";
+export * from "./uploadScanBody";
+export * from "./uploadScanBodyScanSlot";
+export * from "./uploadScanResponse";
 export * from "./watchlistResponse";

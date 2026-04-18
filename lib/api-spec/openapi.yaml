@@ -16,13 +16,14 @@ tags:
     description: Watchlist instruments
   - name: market
     description: Market overview and sentiment
+  - name: session
+    description: Scan upload session management
 paths:
   /healthz:
     get:
       operationId: healthCheck
       tags: [health]
       summary: Health check
-      description: Returns server health status
       responses:
         "200":
           description: Healthy
@@ -65,7 +66,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/Signal"
         "404":
-          description: Signal not found
+          description: Not found
           content:
             application/json:
               schema:
@@ -90,7 +91,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/TradeDecision"
         "404":
-          description: Signal not found
+          description: Not found
           content:
             application/json:
               schema:
@@ -100,10 +101,10 @@ paths:
     get:
       operationId: getWatchlist
       tags: [watchlist]
-      summary: Get full watchlist (market + crypto)
+      summary: Get full watchlist grouped by category
       responses:
         "200":
-          description: Watchlist grouped by category
+          description: Watchlist
           content:
             application/json:
               schema:
@@ -137,6 +138,88 @@ paths:
               schema:
                 $ref: "#/components/schemas/MarketSummary"
 
+  /session/start:
+    post:
+      operationId: startSession
+      tags: [session]
+      summary: Start or reset a scan session
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/StartSessionBody"
+      responses:
+        "200":
+          description: Session started
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SessionResponse"
+
+  /session/current:
+    get:
+      operationId: getCurrentSession
+      tags: [session]
+      summary: Get current session state
+      responses:
+        "200":
+          description: Current session
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SessionResponse"
+
+  /session/upload-scan:
+    post:
+      operationId: uploadScan
+      tags: [session]
+      summary: Upload scan1 or scan2 text file
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                scanSlot:
+                  type: string
+                  enum: [scan1, scan2]
+              required:
+                - scanSlot
+      responses:
+        "200":
+          description: Scan uploaded and parsed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UploadScanResponse"
+        "400":
+          description: Bad request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /session/generate-top5:
+    post:
+      operationId: generateTop5
+      tags: [session]
+      summary: Merge scans and generate top 5 signals
+      responses:
+        "200":
+          description: Top 5 generated and saved
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GenerateTop5Response"
+        "400":
+          description: Both scans required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
 components:
   schemas:
     HealthStatus:
@@ -162,25 +245,19 @@ components:
           type: integer
         ticker:
           type: string
-          description: e.g. GOLD, EUR/USD, BTC/USD
         name:
           type: string
-          description: Full instrument name
         category:
           type: string
-          description: e.g. Commodities, Forex, Crypto, Indices
         direction:
           type: string
           enum: [BUY, SELL]
         confidence:
           type: integer
-          description: Confidence percentage 0-100
         currentPrice:
           type: string
-          description: Current price as formatted string
         change:
           type: string
-          description: Price change e.g. +1.2%
         changePositive:
           type: boolean
         bias:
@@ -188,7 +265,6 @@ components:
           enum: [Risk-On, Risk-Off, Neutral]
         rank:
           type: integer
-          description: Rank in top 5 (1-5)
         createdAt:
           type: string
           format: date-time
@@ -225,22 +301,16 @@ components:
           enum: [Risk-On, Risk-Off, Neutral]
         entryRange:
           type: string
-          description: e.g. 2368-2374
         stopLoss:
           type: string
-          description: e.g. 2383
         takeProfit1:
           type: string
-          description: e.g. 2352
         takeProfit2:
           type: string
-          description: e.g. 2338
         rationale:
           type: string
-          description: Why this trade bias was chosen
         timeframe:
           type: string
-          description: e.g. H4, Daily
         createdAt:
           type: string
           format: date-time
@@ -316,7 +386,6 @@ components:
           enum: [Risk-On, Risk-Off, Neutral]
         biasStrength:
           type: integer
-          description: 0-100
         signalCount:
           type: integer
         buyCount:
@@ -329,7 +398,6 @@ components:
           type: integer
         marketNote:
           type: string
-          description: Brief note about current market conditions
       required:
         - overallBias
         - biasStrength
@@ -339,3 +407,147 @@ components:
         - topCategory
         - avgConfidence
         - marketNote
+
+    ScanRow:
+      type: object
+      properties:
+        ticker:
+          type: string
+        category:
+          type: string
+        side:
+          type: string
+          enum: [BUY, SELL]
+        score:
+          type: integer
+        reason:
+          type: string
+      required:
+        - ticker
+        - category
+        - side
+        - score
+        - reason
+
+    Top5Item:
+      type: object
+      properties:
+        rank:
+          type: integer
+        ticker:
+          type: string
+        category:
+          type: string
+        side:
+          type: string
+          enum: [BUY, SELL]
+        score:
+          type: integer
+        reason:
+          type: string
+        sourceScans:
+          type: array
+          items:
+            type: string
+      required:
+        - rank
+        - ticker
+        - category
+        - side
+        - score
+        - reason
+        - sourceScans
+
+    SessionState:
+      type: object
+      properties:
+        id:
+          type: string
+        label:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+        scan1Count:
+          type: integer
+        scan2Count:
+          type: integer
+        scan1Ready:
+          type: boolean
+        scan2Ready:
+          type: boolean
+        top5Generated:
+          type: boolean
+        top5:
+          type: array
+          items:
+            $ref: "#/components/schemas/Top5Item"
+        watchlistCount:
+          type: integer
+      required:
+        - id
+        - label
+        - createdAt
+        - updatedAt
+        - scan1Count
+        - scan2Count
+        - scan1Ready
+        - scan2Ready
+        - top5Generated
+        - top5
+        - watchlistCount
+
+    StartSessionBody:
+      type: object
+      properties:
+        label:
+          type: string
+
+    SessionResponse:
+      type: object
+      properties:
+        ok:
+          type: boolean
+        message:
+          type: string
+        session:
+          $ref: "#/components/schemas/SessionState"
+      required:
+        - ok
+        - session
+
+    UploadScanResponse:
+      type: object
+      properties:
+        ok:
+          type: boolean
+        message:
+          type: string
+        count:
+          type: integer
+        rows:
+          type: array
+          items:
+            $ref: "#/components/schemas/ScanRow"
+      required:
+        - ok
+        - message
+        - count
+        - rows
+
+    GenerateTop5Response:
+      type: object
+      properties:
+        ok:
+          type: boolean
+        message:
+          type: string
+        session:
+          $ref: "#/components/schemas/SessionState"
+      required:
+        - ok
+        - message
+        - session

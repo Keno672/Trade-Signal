@@ -8,7 +8,6 @@
 import * as zod from "zod";
 
 /**
- * Returns server health status
  * @summary Health check
  */
 export const HealthCheckResponse = zod.object({
@@ -20,16 +19,16 @@ export const HealthCheckResponse = zod.object({
  */
 export const ListSignalsResponseItem = zod.object({
   id: zod.number(),
-  ticker: zod.string().describe("e.g. GOLD, EUR\/USD, BTC\/USD"),
-  name: zod.string().describe("Full instrument name"),
-  category: zod.string().describe("e.g. Commodities, Forex, Crypto, Indices"),
+  ticker: zod.string(),
+  name: zod.string(),
+  category: zod.string(),
   direction: zod.enum(["BUY", "SELL"]),
-  confidence: zod.number().describe("Confidence percentage 0-100"),
-  currentPrice: zod.string().describe("Current price as formatted string"),
-  change: zod.string().describe("Price change e.g. +1.2%"),
+  confidence: zod.number(),
+  currentPrice: zod.string(),
+  change: zod.string(),
   changePositive: zod.boolean(),
   bias: zod.enum(["Risk-On", "Risk-Off", "Neutral"]),
-  rank: zod.number().describe("Rank in top 5 (1-5)"),
+  rank: zod.number(),
   createdAt: zod.coerce.date(),
 });
 export const ListSignalsResponse = zod.array(ListSignalsResponseItem);
@@ -43,16 +42,16 @@ export const GetSignalParams = zod.object({
 
 export const GetSignalResponse = zod.object({
   id: zod.number(),
-  ticker: zod.string().describe("e.g. GOLD, EUR\/USD, BTC\/USD"),
-  name: zod.string().describe("Full instrument name"),
-  category: zod.string().describe("e.g. Commodities, Forex, Crypto, Indices"),
+  ticker: zod.string(),
+  name: zod.string(),
+  category: zod.string(),
   direction: zod.enum(["BUY", "SELL"]),
-  confidence: zod.number().describe("Confidence percentage 0-100"),
-  currentPrice: zod.string().describe("Current price as formatted string"),
-  change: zod.string().describe("Price change e.g. +1.2%"),
+  confidence: zod.number(),
+  currentPrice: zod.string(),
+  change: zod.string(),
   changePositive: zod.boolean(),
   bias: zod.enum(["Risk-On", "Risk-Off", "Neutral"]),
-  rank: zod.number().describe("Rank in top 5 (1-5)"),
+  rank: zod.number(),
   createdAt: zod.coerce.date(),
 });
 
@@ -70,17 +69,17 @@ export const GetSignalDecisionResponse = zod.object({
   direction: zod.enum(["BUY", "SELL"]),
   confidence: zod.number(),
   bias: zod.enum(["Risk-On", "Risk-Off", "Neutral"]),
-  entryRange: zod.string().describe("e.g. 2368-2374"),
-  stopLoss: zod.string().describe("e.g. 2383"),
-  takeProfit1: zod.string().describe("e.g. 2352"),
-  takeProfit2: zod.string().describe("e.g. 2338"),
-  rationale: zod.string().describe("Why this trade bias was chosen"),
-  timeframe: zod.string().describe("e.g. H4, Daily"),
+  entryRange: zod.string(),
+  stopLoss: zod.string(),
+  takeProfit1: zod.string(),
+  takeProfit2: zod.string(),
+  rationale: zod.string(),
+  timeframe: zod.string(),
   createdAt: zod.coerce.date(),
 });
 
 /**
- * @summary Get full watchlist (market + crypto)
+ * @summary Get full watchlist grouped by category
  */
 export const GetWatchlistResponse = zod.object({
   market: zod.array(
@@ -140,13 +139,130 @@ export const ListWatchlistInstrumentsResponse = zod.array(
  */
 export const GetMarketSummaryResponse = zod.object({
   overallBias: zod.enum(["Risk-On", "Risk-Off", "Neutral"]),
-  biasStrength: zod.number().describe("0-100"),
+  biasStrength: zod.number(),
   signalCount: zod.number(),
   buyCount: zod.number(),
   sellCount: zod.number(),
   topCategory: zod.string(),
   avgConfidence: zod.number(),
-  marketNote: zod
-    .string()
-    .describe("Brief note about current market conditions"),
+  marketNote: zod.string(),
+});
+
+/**
+ * @summary Start or reset a scan session
+ */
+export const StartSessionBody = zod.object({
+  label: zod.string().optional(),
+});
+
+export const StartSessionResponse = zod.object({
+  ok: zod.boolean(),
+  message: zod.string().optional(),
+  session: zod.object({
+    id: zod.string(),
+    label: zod.string(),
+    createdAt: zod.coerce.date(),
+    updatedAt: zod.coerce.date(),
+    scan1Count: zod.number(),
+    scan2Count: zod.number(),
+    scan1Ready: zod.boolean(),
+    scan2Ready: zod.boolean(),
+    top5Generated: zod.boolean(),
+    top5: zod.array(
+      zod.object({
+        rank: zod.number(),
+        ticker: zod.string(),
+        category: zod.string(),
+        side: zod.enum(["BUY", "SELL"]),
+        score: zod.number(),
+        reason: zod.string(),
+        sourceScans: zod.array(zod.string()),
+      }),
+    ),
+    watchlistCount: zod.number(),
+  }),
+});
+
+/**
+ * @summary Get current session state
+ */
+export const GetCurrentSessionResponse = zod.object({
+  ok: zod.boolean(),
+  message: zod.string().optional(),
+  session: zod.object({
+    id: zod.string(),
+    label: zod.string(),
+    createdAt: zod.coerce.date(),
+    updatedAt: zod.coerce.date(),
+    scan1Count: zod.number(),
+    scan2Count: zod.number(),
+    scan1Ready: zod.boolean(),
+    scan2Ready: zod.boolean(),
+    top5Generated: zod.boolean(),
+    top5: zod.array(
+      zod.object({
+        rank: zod.number(),
+        ticker: zod.string(),
+        category: zod.string(),
+        side: zod.enum(["BUY", "SELL"]),
+        score: zod.number(),
+        reason: zod.string(),
+        sourceScans: zod.array(zod.string()),
+      }),
+    ),
+    watchlistCount: zod.number(),
+  }),
+});
+
+/**
+ * @summary Upload scan1 or scan2 text file
+ */
+export const UploadScanBody = zod.object({
+  scanSlot: zod.enum(["scan1", "scan2"]),
+});
+
+export const UploadScanResponse = zod.object({
+  ok: zod.boolean(),
+  message: zod.string(),
+  count: zod.number(),
+  rows: zod.array(
+    zod.object({
+      ticker: zod.string(),
+      category: zod.string(),
+      side: zod.enum(["BUY", "SELL"]),
+      score: zod.number(),
+      reason: zod.string(),
+    }),
+  ),
+});
+
+/**
+ * @summary Merge scans and generate top 5 signals
+ */
+export const GenerateTop5Response = zod.object({
+  ok: zod.boolean(),
+  message: zod.string(),
+  session: zod.object({
+    id: zod.string(),
+    label: zod.string(),
+    createdAt: zod.coerce.date(),
+    updatedAt: zod.coerce.date(),
+    scan1Count: zod.number(),
+    scan2Count: zod.number(),
+    scan1Ready: zod.boolean(),
+    scan2Ready: zod.boolean(),
+    top5Generated: zod.boolean(),
+    top5: zod.array(
+      zod.object({
+        rank: zod.number(),
+        ticker: zod.string(),
+        category: zod.string(),
+        side: zod.enum(["BUY", "SELL"]),
+        score: zod.number(),
+        reason: zod.string(),
+        sourceScans: zod.array(zod.string()),
+      }),
+    ),
+    watchlistCount: zod.number(),
+  }),
 });

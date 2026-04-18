@@ -15,17 +15,11 @@ export interface TradeDecision {
   direction: TradeDecisionDirection;
   confidence: number;
   bias: TradeDecisionBias;
-  /** e.g. 2368-2374 */
   entryRange: string;
-  /** e.g. 2383 */
   stopLoss: string;
-  /** e.g. 2352 */
   takeProfit1: string;
-  /** e.g. 2338 */
   takeProfit2: string;
-  /** Why this trade bias was chosen */
   rationale: string;
-  /** e.g. H4, Daily */
   timeframe: string;
   createdAt: Date;
 }

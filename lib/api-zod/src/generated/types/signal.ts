@@ -10,22 +10,15 @@ import type { SignalDirection } from "./signalDirection";
 
 export interface Signal {
   id: number;
-  /** e.g. GOLD, EUR/USD, BTC/USD */
   ticker: string;
-  /** Full instrument name */
   name: string;
-  /** e.g. Commodities, Forex, Crypto, Indices */
   category: string;
   direction: SignalDirection;
-  /** Confidence percentage 0-100 */
   confidence: number;
-  /** Current price as formatted string */
   currentPrice: string;
-  /** Price change e.g. +1.2% */
   change: string;
   changePositive: boolean;
   bias: SignalBias;
-  /** Rank in top 5 (1-5) */
   rank: number;
   createdAt: Date;
 }

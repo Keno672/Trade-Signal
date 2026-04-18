@@ -31,22 +31,15 @@ export const SignalBias = {
 
 export interface Signal {
   id: number;
-  /** e.g. GOLD, EUR/USD, BTC/USD */
   ticker: string;
-  /** Full instrument name */
   name: string;
-  /** e.g. Commodities, Forex, Crypto, Indices */
   category: string;
   direction: SignalDirection;
-  /** Confidence percentage 0-100 */
   confidence: number;
-  /** Current price as formatted string */
   currentPrice: string;
-  /** Price change e.g. +1.2% */
   change: string;
   changePositive: boolean;
   bias: SignalBias;
-  /** Rank in top 5 (1-5) */
   rank: number;
   createdAt: string;
 }
@@ -75,17 +68,11 @@ export interface TradeDecision {
   direction: TradeDecisionDirection;
   confidence: number;
   bias: TradeDecisionBias;
-  /** e.g. 2368-2374 */
   entryRange: string;
-  /** e.g. 2383 */
   stopLoss: string;
-  /** e.g. 2352 */
   takeProfit1: string;
-  /** e.g. 2338 */
   takeProfit2: string;
-  /** Why this trade bias was chosen */
   rationale: string;
-  /** e.g. H4, Daily */
   timeframe: string;
   createdAt: string;
 }
@@ -140,13 +127,92 @@ export const MarketSummaryOverallBias = {
 
 export interface MarketSummary {
   overallBias: MarketSummaryOverallBias;
-  /** 0-100 */
   biasStrength: number;
   signalCount: number;
   buyCount: number;
   sellCount: number;
   topCategory: string;
   avgConfidence: number;
-  /** Brief note about current market conditions */
   marketNote: string;
 }
+
+export type ScanRowSide = (typeof ScanRowSide)[keyof typeof ScanRowSide];
+
+export const ScanRowSide = {
+  BUY: "BUY",
+  SELL: "SELL",
+} as const;
+
+export interface ScanRow {
+  ticker: string;
+  category: string;
+  side: ScanRowSide;
+  score: number;
+  reason: string;
+}
+
+export type Top5ItemSide = (typeof Top5ItemSide)[keyof typeof Top5ItemSide];
+
+export const Top5ItemSide = {
+  BUY: "BUY",
+  SELL: "SELL",
+} as const;
+
+export interface Top5Item {
+  rank: number;
+  ticker: string;
+  category: string;
+  side: Top5ItemSide;
+  score: number;
+  reason: string;
+  sourceScans: string[];
+}
+
+export interface SessionState {
+  id: string;
+  label: string;
+  createdAt: string;
+  updatedAt: string;
+  scan1Count: number;
+  scan2Count: number;
+  scan1Ready: boolean;
+  scan2Ready: boolean;
+  top5Generated: boolean;
+  top5: Top5Item[];
+  watchlistCount: number;
+}
+
+export interface StartSessionBody {
+  label?: string;
+}
+
+export interface SessionResponse {
+  ok: boolean;
+  message?: string;
+  session: SessionState;
+}
+
+export interface UploadScanResponse {
+  ok: boolean;
+  message: string;
+  count: number;
+  rows: ScanRow[];
+}
+
+export interface GenerateTop5Response {
+  ok: boolean;
+  message: string;
+  session: SessionState;
+}
+
+export type UploadScanBodyScanSlot =
+  (typeof UploadScanBodyScanSlot)[keyof typeof UploadScanBodyScanSlot];
+
+export const UploadScanBodyScanSlot = {
+  scan1: "scan1",
+  scan2: "scan2",
+} as const;
+
+export type UploadScanBody = {
+  scanSlot: UploadScanBodyScanSlot;
+};

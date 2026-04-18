@@ -1,5 +1,5 @@
 import { Link, useLocation } from "wouter";
-import { Home, LineChart, List, ShieldAlert } from "lucide-react";
+import { Home, LineChart, List, ShieldAlert, Terminal } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 export function BottomNav() {
@@ -8,6 +8,7 @@ export function BottomNav() {
   const navItems = [
     { href: "/", icon: Home, label: "Home" },
     { href: "/top5", icon: LineChart, label: "Top 5" },
+    { href: "/command", icon: Terminal, label: "Command" },
     { href: "/watchlist", icon: List, label: "Watchlist" },
     { href: "/premium", icon: ShieldAlert, label: "Premium" },
   ];

@@ -9,13 +9,11 @@ import type { MarketSummaryOverallBias } from "./marketSummaryOverallBias";
 
 export interface MarketSummary {
   overallBias: MarketSummaryOverallBias;
-  /** 0-100 */
   biasStrength: number;
   signalCount: number;
   buyCount: number;
   sellCount: number;
   topCategory: string;
   avgConfidence: number;
-  /** Brief note about current market conditions */
   marketNote: string;
 }

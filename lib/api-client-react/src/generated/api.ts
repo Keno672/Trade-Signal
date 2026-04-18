@@ -5,26 +5,34 @@
  * Trader Edge API specification
  * OpenAPI spec version: 0.1.0
  */
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import type {
+  MutationFunction,
   QueryFunction,
   QueryKey,
+  UseMutationOptions,
+  UseMutationResult,
   UseQueryOptions,
   UseQueryResult,
 } from "@tanstack/react-query";
 
 import type {
   ErrorResponse,
+  GenerateTop5Response,
   HealthStatus,
   Instrument,
   MarketSummary,
+  SessionResponse,
   Signal,
+  StartSessionBody,
   TradeDecision,
+  UploadScanBody,
+  UploadScanResponse,
   WatchlistResponse,
 } from "./api.schemas";
 
 import { customFetch } from "../custom-fetch";
-import type { ErrorType } from "../custom-fetch";
+import type { ErrorType, BodyType } from "../custom-fetch";
 
 type AwaitedInput<T> = PromiseLike<T> | T;
 
@@ -33,7 +41,6 @@ type Awaited<O> = O extends AwaitedInput<infer T> ? T : never;
 type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
 
 /**
- * Returns server health status
  * @summary Health check
  */
 export const getHealthCheckUrl = () => {
@@ -354,7 +361,7 @@ export function useGetSignalDecision<
 }
 
 /**
- * @summary Get full watchlist (market + crypto)
+ * @summary Get full watchlist grouped by category
  */
 export const getGetWatchlistUrl = () => {
   return `/api/watchlist`;
@@ -405,7 +412,7 @@ export type GetWatchlistQueryResult = NonNullable<
 export type GetWatchlistQueryError = ErrorType<unknown>;
 
 /**
- * @summary Get full watchlist (market + crypto)
+ * @summary Get full watchlist grouped by category
  */
 
 export function useGetWatchlist<
@@ -578,3 +585,333 @@ export function useGetMarketSummary<
 
   return { ...query, queryKey: queryOptions.queryKey };
 }
+
+/**
+ * @summary Start or reset a scan session
+ */
+export const getStartSessionUrl = () => {
+  return `/api/session/start`;
+};
+
+export const startSession = async (
+  startSessionBody?: StartSessionBody,
+  options?: RequestInit,
+): Promise<SessionResponse> => {
+  return customFetch<SessionResponse>(getStartSessionUrl(), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(startSessionBody),
+  });
+};
+
+export const getStartSessionMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof startSession>>,
+    TError,
+    { data: BodyType<StartSessionBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof startSession>>,
+  TError,
+  { data: BodyType<StartSessionBody> },
+  TContext
+> => {
+  const mutationKey = ["startSession"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof startSession>>,
+    { data: BodyType<StartSessionBody> }
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return startSession(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type StartSessionMutationResult = NonNullable<
+  Awaited<ReturnType<typeof startSession>>
+>;
+export type StartSessionMutationBody = BodyType<StartSessionBody>;
+export type StartSessionMutationError = ErrorType<unknown>;
+
+/**
+ * @summary Start or reset a scan session
+ */
+export const useStartSession = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof startSession>>,
+    TError,
+    { data: BodyType<StartSessionBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof startSession>>,
+  TError,
+  { data: BodyType<StartSessionBody> },
+  TContext
+> => {
+  return useMutation(getStartSessionMutationOptions(options));
+};
+
+/**
+ * @summary Get current session state
+ */
+export const getGetCurrentSessionUrl = () => {
+  return `/api/session/current`;
+};
+
+export const getCurrentSession = async (
+  options?: RequestInit,
+): Promise<SessionResponse> => {
+  return customFetch<SessionResponse>(getGetCurrentSessionUrl(), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getGetCurrentSessionQueryKey = () => {
+  return [`/api/session/current`] as const;
+};
+
+export const getGetCurrentSessionQueryOptions = <
+  TData = Awaited<ReturnType<typeof getCurrentSession>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof getCurrentSession>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetCurrentSessionQueryKey();
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof getCurrentSession>>
+  > = ({ signal }) => getCurrentSession({ signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof getCurrentSession>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type GetCurrentSessionQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getCurrentSession>>
+>;
+export type GetCurrentSessionQueryError = ErrorType<unknown>;
+
+/**
+ * @summary Get current session state
+ */
+
+export function useGetCurrentSession<
+  TData = Awaited<ReturnType<typeof getCurrentSession>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof getCurrentSession>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getGetCurrentSessionQueryOptions(options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary Upload scan1 or scan2 text file
+ */
+export const getUploadScanUrl = () => {
+  return `/api/session/upload-scan`;
+};
+
+export const uploadScan = async (
+  uploadScanBody: UploadScanBody,
+  options?: RequestInit,
+): Promise<UploadScanResponse> => {
+  const formData = new FormData();
+  formData.append(`scanSlot`, uploadScanBody.scanSlot);
+
+  return customFetch<UploadScanResponse>(getUploadScanUrl(), {
+    ...options,
+    method: "POST",
+    body: formData,
+  });
+};
+
+export const getUploadScanMutationOptions = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof uploadScan>>,
+    TError,
+    { data: BodyType<UploadScanBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof uploadScan>>,
+  TError,
+  { data: BodyType<UploadScanBody> },
+  TContext
+> => {
+  const mutationKey = ["uploadScan"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof uploadScan>>,
+    { data: BodyType<UploadScanBody> }
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return uploadScan(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type UploadScanMutationResult = NonNullable<
+  Awaited<ReturnType<typeof uploadScan>>
+>;
+export type UploadScanMutationBody = BodyType<UploadScanBody>;
+export type UploadScanMutationError = ErrorType<ErrorResponse>;
+
+/**
+ * @summary Upload scan1 or scan2 text file
+ */
+export const useUploadScan = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof uploadScan>>,
+    TError,
+    { data: BodyType<UploadScanBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof uploadScan>>,
+  TError,
+  { data: BodyType<UploadScanBody> },
+  TContext
+> => {
+  return useMutation(getUploadScanMutationOptions(options));
+};
+
+/**
+ * @summary Merge scans and generate top 5 signals
+ */
+export const getGenerateTop5Url = () => {
+  return `/api/session/generate-top5`;
+};
+
+export const generateTop5 = async (
+  options?: RequestInit,
+): Promise<GenerateTop5Response> => {
+  return customFetch<GenerateTop5Response>(getGenerateTop5Url(), {
+    ...options,
+    method: "POST",
+  });
+};
+
+export const getGenerateTop5MutationOptions = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof generateTop5>>,
+    TError,
+    void,
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof generateTop5>>,
+  TError,
+  void,
+  TContext
+> => {
+  const mutationKey = ["generateTop5"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof generateTop5>>,
+    void
+  > = () => {
+    return generateTop5(requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type GenerateTop5MutationResult = NonNullable<
+  Awaited<ReturnType<typeof generateTop5>>
+>;
+
+export type GenerateTop5MutationError = ErrorType<ErrorResponse>;
+
+/**
+ * @summary Merge scans and generate top 5 signals
+ */
+export const useGenerateTop5 = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof generateTop5>>,
+    TError,
+    void,
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof generateTop5>>,
+  TError,
+  void,
+  TContext
+> => {
+  return useMutation(getGenerateTop5MutationOptions(options));
+};
