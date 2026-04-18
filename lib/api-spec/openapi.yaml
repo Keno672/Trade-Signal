@@ -3,13 +3,19 @@ info:
   # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: API specification
+  description: Trader Edge API specification
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
     description: Health operations
+  - name: signals
+    description: Trading signals and setups
+  - name: watchlist
+    description: Watchlist instruments
+  - name: market
+    description: Market overview and sentiment
 paths:
   /healthz:
     get:
@@ -24,6 +30,113 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  /signals:
+    get:
+      operationId: listSignals
+      tags: [signals]
+      summary: Get today's top trading signals
+      responses:
+        "200":
+          description: List of top signals
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Signal"
+
+  /signals/{id}:
+    get:
+      operationId: getSignal
+      tags: [signals]
+      summary: Get a single signal by ID
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Signal details
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Signal"
+        "404":
+          description: Signal not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /signals/{id}/decision:
+    get:
+      operationId: getSignalDecision
+      tags: [signals]
+      summary: Get AI trade decision for a signal
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Trade decision details
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TradeDecision"
+        "404":
+          description: Signal not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /watchlist:
+    get:
+      operationId: getWatchlist
+      tags: [watchlist]
+      summary: Get full watchlist (market + crypto)
+      responses:
+        "200":
+          description: Watchlist grouped by category
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WatchlistResponse"
+
+  /watchlist/instruments:
+    get:
+      operationId: listWatchlistInstruments
+      tags: [watchlist]
+      summary: Get flat list of all watchlist instruments
+      responses:
+        "200":
+          description: All instruments
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Instrument"
+
+  /market/summary:
+    get:
+      operationId: getMarketSummary
+      tags: [market]
+      summary: Get overall market sentiment and bias
+      responses:
+        "200":
+          description: Market summary
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MarketSummary"
+
 components:
   schemas:
     HealthStatus:
@@ -34,3 +147,195 @@ components:
       required:
         - status
 
+    ErrorResponse:
+      type: object
+      properties:
+        error:
+          type: string
+      required:
+        - error
+
+    Signal:
+      type: object
+      properties:
+        id:
+          type: integer
+        ticker:
+          type: string
+          description: e.g. GOLD, EUR/USD, BTC/USD
+        name:
+          type: string
+          description: Full instrument name
+        category:
+          type: string
+          description: e.g. Commodities, Forex, Crypto, Indices
+        direction:
+          type: string
+          enum: [BUY, SELL]
+        confidence:
+          type: integer
+          description: Confidence percentage 0-100
+        currentPrice:
+          type: string
+          description: Current price as formatted string
+        change:
+          type: string
+          description: Price change e.g. +1.2%
+        changePositive:
+          type: boolean
+        bias:
+          type: string
+          enum: [Risk-On, Risk-Off, Neutral]
+        rank:
+          type: integer
+          description: Rank in top 5 (1-5)
+        createdAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - ticker
+        - name
+        - category
+        - direction
+        - confidence
+        - currentPrice
+        - change
+        - changePositive
+        - bias
+        - rank
+        - createdAt
+
+    TradeDecision:
+      type: object
+      properties:
+        id:
+          type: integer
+        signalId:
+          type: integer
+        ticker:
+          type: string
+        direction:
+          type: string
+          enum: [BUY, SELL]
+        confidence:
+          type: integer
+        bias:
+          type: string
+          enum: [Risk-On, Risk-Off, Neutral]
+        entryRange:
+          type: string
+          description: e.g. 2368-2374
+        stopLoss:
+          type: string
+          description: e.g. 2383
+        takeProfit1:
+          type: string
+          description: e.g. 2352
+        takeProfit2:
+          type: string
+          description: e.g. 2338
+        rationale:
+          type: string
+          description: Why this trade bias was chosen
+        timeframe:
+          type: string
+          description: e.g. H4, Daily
+        createdAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - signalId
+        - ticker
+        - direction
+        - confidence
+        - bias
+        - entryRange
+        - stopLoss
+        - takeProfit1
+        - takeProfit2
+        - rationale
+        - timeframe
+        - createdAt
+
+    Instrument:
+      type: object
+      properties:
+        id:
+          type: integer
+        ticker:
+          type: string
+        name:
+          type: string
+        category:
+          type: string
+          enum: [market, crypto]
+        currentPrice:
+          type: string
+        change:
+          type: string
+        changePositive:
+          type: boolean
+        direction:
+          type: ["string", "null"]
+          enum: [BUY, SELL, null]
+        confidence:
+          type: ["integer", "null"]
+      required:
+        - id
+        - ticker
+        - name
+        - category
+        - currentPrice
+        - change
+        - changePositive
+        - direction
+        - confidence
+
+    WatchlistResponse:
+      type: object
+      properties:
+        market:
+          type: array
+          items:
+            $ref: "#/components/schemas/Instrument"
+        crypto:
+          type: array
+          items:
+            $ref: "#/components/schemas/Instrument"
+      required:
+        - market
+        - crypto
+
+    MarketSummary:
+      type: object
+      properties:
+        overallBias:
+          type: string
+          enum: [Risk-On, Risk-Off, Neutral]
+        biasStrength:
+          type: integer
+          description: 0-100
+        signalCount:
+          type: integer
+        buyCount:
+          type: integer
+        sellCount:
+          type: integer
+        topCategory:
+          type: string
+        avgConfidence:
+          type: integer
+        marketNote:
+          type: string
+          description: Brief note about current market conditions
+      required:
+        - overallBias
+        - biasStrength
+        - signalCount
+        - buyCount
+        - sellCount
+        - topCategory
+        - avgConfidence
+        - marketNote
