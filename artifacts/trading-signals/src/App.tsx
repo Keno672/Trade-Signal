@@ -11,6 +11,7 @@ import Decision from "@/pages/decision";
 import Watchlist from "@/pages/watchlist";
 import Premium from "@/pages/premium";
 import Command from "@/pages/command";
+import News from "@/pages/news";
 import NotFound from "@/pages/not-found";
 
 const queryClient = new QueryClient({
@@ -32,6 +33,7 @@ function Router() {
       <Route path="/watchlist" component={Watchlist} />
       <Route path="/premium" component={Premium} />
       <Route path="/command" component={Command} />
+      <Route path="/news" component={News} />
       <Route component={NotFound} />
     </Switch>
   );
